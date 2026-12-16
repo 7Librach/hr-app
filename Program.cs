@@ -196,7 +196,14 @@ internal static class Program
     {
         Console.OutputEncoding = Encoding.UTF8;
         Directory.CreateDirectory(outputDir);
-        string tempDb = Path.Combine(Path.GetTempPath(), $"hr_shots_{Guid.NewGuid():N}.db");
+
+        // Фиксированное имя файла БД во временном каталоге: строка состояния главного окна
+        // показывает «БД: hr.db | дата», а не случайное имя с GUID.
+        string shotDbDir = Path.Combine(Path.GetTempPath(), "hr_shots_db");
+        Directory.CreateDirectory(shotDbDir);
+        string tempDb = Path.Combine(shotDbDir, "hr.db");
+        foreach (string stale in Directory.GetFiles(shotDbDir, "hr.db*"))
+            File.Delete(stale);
 
         try
         {
@@ -237,6 +244,13 @@ internal static class Program
                 form.Refresh();
                 Application.DoEvents();
 
+                // Снимаем фокус и выделение текста: выделенная строка на снимке 100 % читается
+                // как «белова» строчными, хотя в данных фамилия с заглавной буквы.
+                form.ActiveControl = null;
+                ClearTextSelection(form);
+                form.Refresh();
+                Application.DoEvents();
+
                 using var bmp = new Bitmap(form.Width, form.Height);
                 form.DrawToBitmap(bmp, new Rectangle(0, 0, form.Width, form.Height));
                 string path = Path.Combine(outputDir, fileName);
@@ -249,7 +263,20 @@ internal static class Program
         finally
         {
             SqliteConnection.ClearAllPools();
-            if (File.Exists(tempDb)) File.Delete(tempDb);
+            foreach (string stale in Directory.GetFiles(shotDbDir, "hr.db*"))
+                File.Delete(stale);
+        }
+    }
+
+    /// <summary>Убирает выделение текста во всех полях, чтобы на снимке не оставался подсвеченный фрагмент.</summary>
+    private static void ClearTextSelection(Control root)
+    {
+        foreach (Control child in root.Controls)
+        {
+            if (child is TextBoxBase textBox)
+                textBox.SelectionLength = 0;
+            if (child.HasChildren)
+                ClearTextSelection(child);
         }
     }
 }

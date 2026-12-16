@@ -18,7 +18,7 @@ public sealed class FormLogin : Form
     public FormLogin(AuthService auth)
     {
         _auth = auth;
-        UiStyle.ApplyForm(this, "Вход в систему — АИС «Кадры»", 400, 250);
+        UiStyle.ApplyForm(this, "Вход в систему — АИС «Отдел кадров»", 400, 250);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;
